@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>UKG Story Workbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --primary: #FF9F1C;
+        --bg-color: #8EC5FC;
+    }
+
+    body {
+        font-family: 'Comic Neue', cursive;
+        background-color: var(--bg-color);
+        background-image: linear-gradient(135deg, #8EC5FC 0%, #E0C3FC 100%);
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+    }
+
+    /* --- CONTROLS --- */
+    .controls {
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        background: rgba(255, 255, 255, 0.95);
+        width: 100%;
+        padding: 10px 0;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        border: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-family: 'Fredoka', sans-serif;
+        color: white;
+        font-size: 14px;
+        transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-prev { background: #FF9F1C; }
+    .btn-next { background: #2EC4B6; }
+    .btn-speak { background: #6c5ce7; }
+    
+    .badge {
+        background: #333; color: white; padding: 8px 12px; 
+        border-radius: 20px; font-size: 14px; font-weight: bold;
+    }
+
+    /* --- SHEET --- */
+    .sheet-wrapper {
+        padding: 20px;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    .sheet {
+        background: white;
+        width: 100%;
+        max-width: 800px;
+        min-height: 600px;
+        padding: 30px;
+        box-sizing: border-box;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        border: 6px solid var(--primary);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .title-banner {
+        background: var(--primary);
+        color: white;
+        text-align: center;
+        padding: 15px;
+        border-radius: 15px;
+        font-family: 'Fredoka', sans-serif;
+        font-size: 1.8rem;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+    }
+
+    .content-area {
+        display: flex;
+        flex-direction: row;
+        gap: 20px;
+        margin-bottom: 20px;
+        align-items: center;
+    }
+
+    .story-text {
+        flex: 1;
+        font-size: 1.4rem;
+        line-height: 1.6;
+    }
+
+    .image-box {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .story-img {
+        width: 100%;
+        max-width: 280px;
+        border-radius: 15px;
+        border: 4px solid #eee;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    /* Questions */
+    .questions {
+        background: #FFFDE7;
+        border: 2px dashed #FFD54F;
+        border-radius: 15px;
+        padding: 20px;
+    }
+
+    .q-item {
+        margin-bottom: 12px;
+        font-size: 1.3rem;
+    }
+
+    .blank-line {
+        border: none;
+        border-bottom: 2px solid #333;
+        background: transparent;
+        width: 100px;
+        text-align: center;
+        font-size: 1.2rem;
+        font-family: 'Comic Neue', cursive;
+        color: #D84315;
+        font-weight: bold;
+    }
+
+    /* --- MOBILE & PRINT --- */
+    @media (max-width: 600px) {
+        .content-area { flex-direction: column-reverse; text-align: center; }
+        .story-img { max-width: 200px; }
+        .title-banner { font-size: 1.5rem; }
+        .story-text { font-size: 1.2rem; }
+        .q-item { font-size: 1.1rem; }
+    }
+
+    @media print {
+        .controls { display: none; }
+        body { background: white; }
+        .sheet { box-shadow: none; border-width: 2px; width: 100%; max-width: 100%; margin: 0; padding: 0; }
+        .blank-line { border-bottom: 1px solid black; }
+    }
+</style>
+</head>
+<body>
+
+    <div class="controls">
+        <button class="btn btn-prev" onclick="nav(-1)">⬅ Prev</button>
+        <div class="badge" id="pageBadge">1 / 120</div>
+        <button class="btn btn-next" onclick="nav(1)">Next ➡</button>
+        <button class="btn btn-speak" onclick="speak()">🔊 Read</button>
+    </div>
+
+    <div class="sheet-wrapper">
+        <div class="sheet" id="sheetFrame">
+            <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;">
+                <span>Name: <input style="border:none; border-bottom:1px solid #ccc;"></span>
+                <span>Date: <input style="border:none; border-bottom:1px solid #ccc; width:80px;"></span>
+            </div>
+
+            <div class="title-banner" id="storyTitle">Title Loading...</div>
+
+            <div class="content-area">
+                <div class="story-text" id="storyBody"></div>
+                <div class="image-box">
+                    <img id="mainImg" class="story-img" src="" alt="Story Image" onerror="backupImg()">
+                </div>
+            </div>
+
+            <div class="questions">
+                <h3 style="margin:0 0 10px 0; color:#555;">Fill in the blanks:</h3>
+                <div id="qContainer"></div>
+            </div>
+            
+            <div style="text-align:center; margin-top:20px; color:#aaa; font-size:12px;">
+                UKG Learning • Sheet <span id="sheetNum">1</span>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- DATABASE: 120 STORIES ---
+    // [Title, Keyword, Color]
+    const db = [
+        // 1-20 (Basic Animals & Objects)
+        ["My Pet Dog", "cute dog puppy", "#FF9F1C"], ["The Red Apple", "apple fruit", "#E71D36"], 
+        ["Big Blue Bus", "school bus", "#2EC4B6"], ["Sunny Day", "sun sunshine", "#FFC300"], 
+        ["My Cat Kitty", "cute cat kitten", "#FF9F1C"], ["Green Frog", "cute frog", "#2EC4B6"], 
+        ["The Tall Tree", "tree forest", "#4CAF50"], ["Yummy Pizza", "pizza", "#FF5722"], 
+        ["Fast Car", "race car", "#E71D36"], ["Little Fish", "fish aquarium", "#03A9F4"],
+        ["The Moon", "moon stars", "#3F51B5"], ["My Teacher", "teacher school", "#9C27B0"], 
+        ["Sweet Cake", "birthday cake", "#E91E63"], ["My House", "house home", "#795548"], 
+        ["The Cow", "cow farm", "#8D6E63"], ["Play Ball", "soccer ball", "#212121"], 
+        ["Rainy Day", "umbrella rain", "#607D8B"], ["The Lion", "lion zoo", "#FF9800"], 
+        ["My Bike", "bicycle", "#F44336"], ["Happy Bird", "blue bird", "#00BCD4"],
+        
+        // 21-40 (Nature & Food)
+        ["Pretty Flower", "flower garden", "#E91E63"], ["Ice Cream", "ice cream cone", "#FFC107"], 
+        ["My Shoes", "sneakers shoes", "#3F51B5"], ["The Elephant", "elephant", "#9E9E9E"], 
+        ["Baby Duck", "duckling", "#FFEB3B"], ["My Book", "book reading", "#673AB7"], 
+        ["The Clock", "clock time", "#009688"], ["Juicy Orange", "orange fruit", "#FF9800"], 
+        ["My Chair", "chair furniture", "#795548"], ["The Star", "star shape", "#FFD700"],
+        ["The Train", "steam train", "#D32F2F"], ["Pink Pig", "cute pig farm", "#F48FB1"], 
+        ["Teddy Bear", "teddy bear toy", "#8D6E63"], ["Flying Kite", "kite sky", "#03A9F4"], 
+        ["Red Rose", "rose flower", "#D50000"], ["The Ship", "ship boat sea", "#1976D2"], 
+        ["My Pencil", "pencil school", "#FFC107"], ["Funny Monkey", "monkey", "#795548"], 
+        ["Hot Sun", "summer beach", "#FF5722"], ["Snowman", "winter snowman", "#00BCD4"],
+
+        // 41-60 (Animals & People)
+        ["The Butterfly", "butterfly", "#E91E63"], ["School Bag", "backpack", "#3F51B5"], 
+        ["Brown Horse", "horse pony", "#795548"], ["Yellow Banana", "banana", "#FFEB3B"], 
+        ["White Rabbit", "bunny rabbit", "#BDBDBD"], ["Cozy Bed", "bedroom bed", "#5C6BC0"], 
+        ["The Doctor", "doctor hospital", "#009688"], ["Sweet Candy", "candy lollipop", "#E91E63"], 
+        ["Little Mouse", "mouse cheese", "#9E9E9E"], ["Green Grass", "grass meadow", "#4CAF50"],
+        ["Fluffy Sheep", "sheep farm", "#B0BEC5"], ["My Hat", "hat cap", "#FF5722"], 
+        ["Wise Owl", "owl night", "#795548"], ["Purple Grapes", "grapes fruit", "#9C27B0"], 
+        ["The Airplane", "airplane fly", "#2196F3"], ["My Sister", "girl happy", "#E91E63"], 
+        ["Big Bear", "bear forest", "#5D4037"], ["Watermelon", "watermelon slice", "#4CAF50"], 
+        ["My Brother", "boy playing", "#2196F3"], ["The Spider", "spider web", "#212121"],
+
+        // 61-80 (Wild Animals & Objects)
+        ["The Robot", "cute robot", "#607D8B"], ["Clean Tooth", "tooth brush", "#4DB6AC"], 
+        ["Green Snake", "snake jungle", "#4CAF50"], ["Sweet Mango", "mango fruit", "#FFC107"], 
+        ["Slow Turtle", "turtle tortoise", "#388E3C"], ["Mobile Phone", "smartphone", "#3F51B5"], 
+        ["Sly Fox", "fox animal", "#FF5722"], ["Red Strawberry", "strawberry", "#D32F2F"], 
+        ["Laptop", "laptop computer", "#546E7A"], ["The Zebra", "zebra stripes", "#212121"],
+        ["Tall Giraffe", "giraffe", "#FFC107"], ["Gold Key", "key lock", "#FFD700"], 
+        ["Big Whale", "whale ocean", "#1976D2"], ["Red Cherry", "cherries", "#D32F2F"], 
+        ["The Crab", "crab beach", "#F44336"], ["Silver Spoon", "spoon fork", "#9E9E9E"], 
+        ["The Dolphin", "dolphin jump", "#03A9F4"], ["Sour Lemon", "lemon yellow", "#FFEB3B"], 
+        ["The Shark", "shark sea", "#607D8B"], ["The Drum", "drum music", "#FF5722"],
+
+        // 81-100 (More Animals)
+        ["The Penguin", "penguin ice", "#212121"], ["Balloons", "colorful balloons", "#E91E63"], 
+        ["The Panda", "panda bamboo", "#212121"], ["Green Pear", "pear fruit", "#8BC34A"], 
+        ["The Octopus", "octopus sea", "#9C27B0"], ["Warm Socks", "socks", "#FF9800"], 
+        ["The Snail", "snail shell", "#8D6E63"], ["Pineapple", "pineapple", "#FFC107"], 
+        ["Tiny Ant", "ant insect", "#D32F2F"], ["Table Lamp", "lamp light", "#FFC107"],
+        ["Honey Bee", "bee flower", "#FFC107"], ["My Umbrella", "umbrella rain", "#9C27B0"], 
+        ["The Goat", "goat farm", "#BDBDBD"], ["Sweet Peach", "peach fruit", "#FFAB91"], 
+        ["The Bat", "bat cave", "#424242"], ["Wooden Table", "table furniture", "#795548"], 
+        ["The Deer", "deer forest", "#8D6E63"], ["Coconut", "coconut palm", "#5D4037"], 
+        ["The Camel", "camel desert", "#FBC02D"], ["My School", "school building", "#FF5722"],
+
+        // 101-120 (NEW ANIMATED/FANTASY)
+        ["Space Rocket", "rocket ship space cartoon", "#D32F2F"], ["Magic Dragon", "cute dragon anime", "#4CAF50"], 
+        ["Super Hero", "kid superhero flying", "#2196F3"], ["Cute Alien", "alien planet cartoon", "#8BC34A"], 
+        ["Rainbow Unicorn", "unicorn rainbow anime", "#E91E63"], ["Pirate Ship", "pirate ship cartoon", "#795548"], 
+        ["Pink Castle", "fairy castle pink", "#F06292"], ["Little Mermaid", "mermaid underwater anime", "#00BCD4"], 
+        ["Big Dinosaur", "t-rex dinosaur cute", "#388E3C"], ["Tiny Fairy", "fairy magic wings", "#AB47BC"], 
+        ["Ninja Boy", "ninja cute anime", "#212121"], ["Robot Dog", "robot dog futuristic", "#607D8B"], 
+        ["Monster Truck", "monster truck cartoon", "#FF5722"], ["Yummy Cupcake", "cupcake sprinkles", "#F48FB1"], 
+        ["Jolly Santa", "santa claus cartoon", "#D50000"], ["Orange Pumpkin", "pumpkin halloween", "#FF6D00"], 
+        ["Easter Bunny", "bunny rabbit egg", "#BA68C8"], ["Funny Clown", "circus clown", "#FFEB3B"], 
+        ["The Magician", "magician hat rabbit", "#311B92"], ["Hot Air Balloon", "hot air balloon sky", "#03A9F4"]
+    ];
+
+    let currentIndex = 0;
+
+    function render(index) {
+        if(index < 0) index = db.length - 1;
+        if(index >= db.length) index = 0;
+        currentIndex = index;
+
+        const [title, keyword, color] = db[index];
+        const subject = title.replace(/The |My /g, "");
+
+        // 1. Update UI Text/Colors
+        document.documentElement.style.setProperty('--primary', color);
+        document.getElementById('storyTitle').innerText = title;
+        document.getElementById('pageBadge').innerText = `${index + 1} / ${db.length}`;
+        document.getElementById('sheetNum').innerText = index + 1;
+
+        // 2. Generate Story Text
+        const text = `This is a <b>${subject}</b>.<br>The ${subject} is very nice.<br>I like the ${subject}.<br>It is my favorite.`;
+        document.getElementById('storyBody').innerHTML = text;
+
+        // 3. Generate Questions
+        const qContainer = document.getElementById('qContainer');
+        qContainer.innerHTML = '';
+        const questions = [
+            `This is a {blank}.`,
+            `The {blank} is very nice.`,
+            `I like the {blank}.`
+        ];
+
+        questions.forEach((q, i) => {
+            const div = document.createElement('div');
+            div.className = 'q-item';
+            const parts = q.split('{blank}');
+            div.innerHTML = `${i+1}. ${parts[0]} <input class="blank-line"> ${parts[1]}`;
+            qContainer.appendChild(div);
+        });
+
+        // 4. Load Image (Pollinations AI - Anime Style)
+        const img = document.getElementById('mainImg');
+        const seed = Math.floor(Math.random() * 9999);
+        // Prompt forces anime/cartoon style
+        const prompt = `anime style, vibrant animated illustration of ${keyword}, studio ghibli style, colorful, cute, white background`;
+        const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?nologo=true&seed=${seed}`;
+        
+        img.src = url;
+    }
+
+    function backupImg() {
+        const keyword = db[currentIndex][1];
+        document.getElementById('mainImg').src = `https://loremflickr.com/400/300/${keyword},cartoon`;
+    }
+
+    function nav(dir) { render(currentIndex + dir); }
+    
+    function speak() {
+        const txt = document.getElementById('storyBody').innerText;
+        const msg = new SpeechSynthesisUtterance(txt);
+        msg.rate = 0.8;
+        window.speechSynthesis.speak(msg);
+    }
+
+    // Initialize
+    render(0);
+
+</script>
+</body>
+</html>
